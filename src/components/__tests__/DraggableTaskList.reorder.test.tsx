@@ -4,7 +4,7 @@ import type { DragEndEvent } from "@dnd-kit/core";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import DraggableTaskList from "@/components/DraggableTaskList";
 import { MayanCalendarAdapter } from "@/utils/calendar";
-import type { TaskWithSubtasks } from "@/services/api";
+import type { TaskReorderItem, TaskWithSubtasks } from "@/services/api";
 import type { UUID } from "@/types/primitive";
 import { renderWithProviders, setupTranslationMock } from "@test/utils";
 
@@ -112,7 +112,7 @@ const nestedTasks: TaskWithSubtasks[] = [
 
 const renderList = (
   tasks: TaskWithSubtasks[],
-  onTasksReorder: (tasks: TaskWithSubtasks[]) => void | Promise<void>,
+  onTasksReorder: (taskOrders: TaskReorderItem[]) => void | Promise<void>,
   expandedTasks: Set<UUID> = new Set(),
 ) =>
   renderWithProviders(
@@ -151,10 +151,10 @@ describe("DraggableTaskList task reorder", () => {
       } as unknown as DragEndEvent);
     });
 
-    expect(onTasksReorder).toHaveBeenCalledTimes(1);
-    const payload = onTasksReorder.mock.calls[0][0] as TaskWithSubtasks[];
-    expect(payload.map((task) => task.id)).toEqual(["child-2", "child-1"]);
-    expect(payload.every((task) => task.parent_task_id === "parent")).toBe(true);
+    expect(onTasksReorder).toHaveBeenCalledWith([
+      { id: "child-2", display_order: 0 },
+      { id: "child-1", display_order: 1 },
+    ]);
   });
 
   it("still submits the reordered root sibling group", async () => {
@@ -168,8 +168,9 @@ describe("DraggableTaskList task reorder", () => {
       } as unknown as DragEndEvent);
     });
 
-    expect(onTasksReorder).toHaveBeenCalledTimes(1);
-    const payload = onTasksReorder.mock.calls[0][0] as TaskWithSubtasks[];
-    expect(payload.map((task) => task.id)).toEqual(["sibling", "parent"]);
+    expect(onTasksReorder).toHaveBeenCalledWith([
+      { id: "sibling", display_order: 0 },
+      { id: "parent", display_order: 1 },
+    ]);
   });
 });

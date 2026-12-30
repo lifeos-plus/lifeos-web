@@ -22,6 +22,7 @@ export type {
 export type {
   Task,
   TaskCreate,
+  TaskReorderItem,
   TaskUpdate,
   TaskWithSubtasks,
 } from "./tasks";

@@ -29,7 +29,7 @@ import {
 } from "@dnd-kit/sortable";
 import { useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
-import type { TaskWithSubtasks } from "@/services/api";
+import type { TaskReorderItem, TaskWithSubtasks } from "@/services/api";
 import type { Habit } from "@/services/api/habits";
 import type { Vision } from "@/services/api/visions";
 import { logger } from "@/utils/core";
@@ -69,7 +69,7 @@ interface DraggableTaskListProps {
   onCreateTimeRecord: (task: TaskWithSubtasks) => void;
   expandedTasks?: Set<UUID>;
   onToggleExpansion?: (taskId: UUID) => void;
-  onTasksReorder?: (reorderedTasks: TaskWithSubtasks[]) => void | Promise<void>;
+  onTasksReorder?: (taskOrders: TaskReorderItem[]) => void | Promise<void>;
   habitTaskAssociations?: Record<UUID, Habit[]>;
   visions?: Vision[];
   showVisionInfo?: boolean;
@@ -757,10 +757,14 @@ const DraggableTaskList: React.FC<DraggableTaskListProps> = ({
       const reorderedSiblings = arrayMove(siblings, oldIndex, newIndex);
 
       if (onTasksReorder) {
-        // Submit only the affected sibling group: the parent handler persists
-        // display_order from this list, so nesting must not replace it with the
-        // root tree or child reorders are silently dropped.
-        await onTasksReorder(reorderedSiblings);
+        // Submit only the affected sibling group: the handler persists these
+        // explicit orders, so nesting must not replace it with the root tree.
+        await onTasksReorder(
+          reorderedSiblings.map((task, index) => ({
+            id: task.id,
+            display_order: index,
+          })),
+        );
       }
     },
     [hierarchyManager, onTasksReorder],

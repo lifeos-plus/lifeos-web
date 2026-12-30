@@ -104,8 +104,13 @@ describe("useTaskManagement", () => {
     );
 
     await act(async () => {
-      await result.current.actions.handleTasksReorder([task]);
+      await result.current.actions.handleTasksReorder([
+        { id: task.id, display_order: 0 },
+      ]);
     });
+    expect(reorderMock).toHaveBeenCalledWith([
+      { id: task.id, display_order: 0 },
+    ]);
     expect(toastMock.showSuccess).toHaveBeenCalledWith(
       "task.messages.orderUpdateSuccess",
       "task.messages.orderUpdateSuccessDetail",
@@ -141,7 +146,9 @@ describe("useTaskManagement", () => {
     );
 
     await act(async () => {
-      await result.current.actions.handleTasksReorder([task]).catch(() => undefined);
+      await result.current.actions
+        .handleTasksReorder([{ id: task.id, display_order: 0 }])
+        .catch(() => undefined);
     });
     expect(toastMock.showError).toHaveBeenCalledWith(
       "task.messages.orderUpdateFailed",
