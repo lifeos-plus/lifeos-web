@@ -167,40 +167,6 @@ class TaskHierarchyManager {
     }
   }
 
-  updateTaskOrder(
-    tasks: TaskWithSubtasks[],
-    reorderedSiblings: TaskWithSubtasks[],
-    parentId: UUID | null,
-  ): TaskWithSubtasks[] {
-    if (parentId === null) {
-      return reorderedSiblings;
-    }
-
-    return this.updateTaskInHierarchy(tasks, parentId, reorderedSiblings);
-  }
-
-  private updateTaskInHierarchy(
-    tasks: TaskWithSubtasks[],
-    parentId: UUID,
-    newSubtasks: TaskWithSubtasks[],
-  ): TaskWithSubtasks[] {
-    return tasks.map((task) => {
-      if (task.id === parentId) {
-        return { ...task, subtasks: newSubtasks };
-      }
-      if (task.subtasks?.length) {
-        return {
-          ...task,
-          subtasks: this.updateTaskInHierarchy(
-            task.subtasks,
-            parentId,
-            newSubtasks,
-          ),
-        };
-      }
-      return task;
-    });
-  }
 }
 
 const SortableTaskItem: React.FC<SortableTaskItemProps> = ({
@@ -791,15 +757,13 @@ const DraggableTaskList: React.FC<DraggableTaskListProps> = ({
       const reorderedSiblings = arrayMove(siblings, oldIndex, newIndex);
 
       if (onTasksReorder) {
-        const updatedTasks = hierarchyManager.updateTaskOrder(
-          tasks,
-          reorderedSiblings,
-          activeInfo.parentId,
-        );
-        await onTasksReorder(updatedTasks);
+        // Submit only the affected sibling group: the parent handler persists
+        // display_order from this list, so nesting must not replace it with the
+        // root tree or child reorders are silently dropped.
+        await onTasksReorder(reorderedSiblings);
       }
     },
-    [hierarchyManager, onTasksReorder, tasks],
+    [hierarchyManager, onTasksReorder],
   );
 
   const handleCrossLevelMove = useCallback(
