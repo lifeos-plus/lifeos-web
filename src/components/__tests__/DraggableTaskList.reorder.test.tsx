@@ -11,6 +11,7 @@ import { renderWithProviders, setupTranslationMock } from "@test/utils";
 const dragState = vi.hoisted(() => ({
   onDragEnd: null as ((event: DragEndEvent) => void | Promise<void>) | null,
 }));
+const moveMock = vi.hoisted(() => vi.fn());
 
 setupTranslationMock({
   translator: (key, options) => {
@@ -71,6 +72,17 @@ vi.mock("@dnd-kit/sortable", async (importOriginal) => {
   };
 });
 
+vi.mock("@/services/api/tasks", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/services/api/tasks")>();
+  return {
+    ...actual,
+    tasksApi: {
+      ...actual.tasksApi,
+      move: (...args: unknown[]) => moveMock(...args),
+    },
+  };
+});
+
 const buildTask = (overrides: Partial<TaskWithSubtasks>): TaskWithSubtasks => ({
   id: "task-1" as UUID,
   vision_id: null,
@@ -114,6 +126,7 @@ const renderList = (
   tasks: TaskWithSubtasks[],
   onTasksReorder: (taskOrders: TaskReorderItem[]) => void | Promise<void>,
   expandedTasks: Set<UUID> = new Set(),
+  enableSorting = true,
 ) =>
   renderWithProviders(
     <DraggableTaskList
@@ -128,12 +141,14 @@ const renderList = (
       onCreateTimeRecord={vi.fn()}
       expandedTasks={expandedTasks}
       onTasksReorder={onTasksReorder}
+      enableSorting={enableSorting}
     />,
   );
 
 describe("DraggableTaskList task reorder", () => {
   beforeEach(() => {
     dragState.onDragEnd = null;
+    moveMock.mockReset().mockResolvedValue({});
   });
 
   it("submits only the reordered sibling group for subtasks", async () => {
@@ -172,5 +187,50 @@ describe("DraggableTaskList task reorder", () => {
       { id: "sibling", display_order: 0 },
       { id: "parent", display_order: 1 },
     ]);
+  });
+
+  it("skips same-level reorder for incomplete partial views", async () => {
+    const onTasksReorder = vi.fn().mockResolvedValue(undefined);
+    renderList(
+      nestedTasks,
+      onTasksReorder,
+      new Set<UUID>(["parent" as UUID]),
+      false,
+    );
+
+    await act(async () => {
+      await dragState.onDragEnd?.({
+        active: { id: "child-2" },
+        over: { id: "child-1" },
+      } as unknown as DragEndEvent);
+    });
+
+    expect(onTasksReorder).not.toHaveBeenCalled();
+  });
+
+  it("keeps cross-level moves available when sorting is disabled", async () => {
+    const onTasksReorder = vi.fn().mockResolvedValue(undefined);
+    renderList(
+      nestedTasks,
+      onTasksReorder,
+      new Set<UUID>(["parent" as UUID]),
+      false,
+    );
+
+    await act(async () => {
+      await dragState.onDragEnd?.({
+        active: { id: "sibling" },
+        over: { id: "child-1" },
+      } as unknown as DragEndEvent);
+    });
+
+    expect(moveMock).toHaveBeenCalledWith(
+      "sibling",
+      undefined,
+      "child-1",
+      undefined,
+      0,
+    );
+    expect(onTasksReorder).toHaveBeenCalledWith([]);
   });
 });

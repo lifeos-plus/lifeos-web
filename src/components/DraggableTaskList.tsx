@@ -70,6 +70,8 @@ interface DraggableTaskListProps {
   expandedTasks?: Set<UUID>;
   onToggleExpansion?: (taskId: UUID) => void;
   onTasksReorder?: (taskOrders: TaskReorderItem[]) => void | Promise<void>;
+  /** Same-level ordering requires a complete sibling list; defaults to false. */
+  enableSorting?: boolean;
   habitTaskAssociations?: Record<UUID, Habit[]>;
   visions?: Vision[];
   showVisionInfo?: boolean;
@@ -682,6 +684,7 @@ const DraggableTaskList: React.FC<DraggableTaskListProps> = ({
   expandedTasks: externalExpandedTasks,
   onToggleExpansion: externalOnToggleExpansion,
   onTasksReorder,
+  enableSorting = false,
   habitTaskAssociations,
   visions,
   showVisionInfo,
@@ -737,6 +740,10 @@ const DraggableTaskList: React.FC<DraggableTaskListProps> = ({
 
   const handleSameLevelReorder = useCallback(
     async (activeInfo: TaskDragInfo, overInfo: TaskDragInfo) => {
+      if (!enableSorting) {
+        return;
+      }
+
       const siblings = hierarchyManager.getSiblings(activeInfo.task.id);
 
       if (siblings.length === 0) {
@@ -767,7 +774,7 @@ const DraggableTaskList: React.FC<DraggableTaskListProps> = ({
         );
       }
     },
-    [hierarchyManager, onTasksReorder],
+    [enableSorting, hierarchyManager, onTasksReorder],
   );
 
   const handleCrossLevelMove = useCallback(
