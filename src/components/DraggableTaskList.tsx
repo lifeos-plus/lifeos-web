@@ -29,7 +29,7 @@ import {
 } from "@dnd-kit/sortable";
 import { useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
-import type { TaskWithSubtasks } from "@/services/api";
+import type { TaskReorderItem, TaskWithSubtasks } from "@/services/api";
 import type { Habit } from "@/services/api/habits";
 import type { Vision } from "@/services/api/visions";
 import { logger } from "@/utils/core";
@@ -69,7 +69,9 @@ interface DraggableTaskListProps {
   onCreateTimeRecord: (task: TaskWithSubtasks) => void;
   expandedTasks?: Set<UUID>;
   onToggleExpansion?: (taskId: UUID) => void;
-  onTasksReorder?: (reorderedTasks: TaskWithSubtasks[]) => void | Promise<void>;
+  onTasksReorder?: (taskOrders: TaskReorderItem[]) => void | Promise<void>;
+  /** Same-level ordering requires a complete sibling list; defaults to false. */
+  enableSorting?: boolean;
   habitTaskAssociations?: Record<UUID, Habit[]>;
   visions?: Vision[];
   showVisionInfo?: boolean;
@@ -167,40 +169,6 @@ class TaskHierarchyManager {
     }
   }
 
-  updateTaskOrder(
-    tasks: TaskWithSubtasks[],
-    reorderedSiblings: TaskWithSubtasks[],
-    parentId: UUID | null,
-  ): TaskWithSubtasks[] {
-    if (parentId === null) {
-      return reorderedSiblings;
-    }
-
-    return this.updateTaskInHierarchy(tasks, parentId, reorderedSiblings);
-  }
-
-  private updateTaskInHierarchy(
-    tasks: TaskWithSubtasks[],
-    parentId: UUID,
-    newSubtasks: TaskWithSubtasks[],
-  ): TaskWithSubtasks[] {
-    return tasks.map((task) => {
-      if (task.id === parentId) {
-        return { ...task, subtasks: newSubtasks };
-      }
-      if (task.subtasks?.length) {
-        return {
-          ...task,
-          subtasks: this.updateTaskInHierarchy(
-            task.subtasks,
-            parentId,
-            newSubtasks,
-          ),
-        };
-      }
-      return task;
-    });
-  }
 }
 
 const SortableTaskItem: React.FC<SortableTaskItemProps> = ({
@@ -716,6 +684,7 @@ const DraggableTaskList: React.FC<DraggableTaskListProps> = ({
   expandedTasks: externalExpandedTasks,
   onToggleExpansion: externalOnToggleExpansion,
   onTasksReorder,
+  enableSorting = false,
   habitTaskAssociations,
   visions,
   showVisionInfo,
@@ -771,6 +740,10 @@ const DraggableTaskList: React.FC<DraggableTaskListProps> = ({
 
   const handleSameLevelReorder = useCallback(
     async (activeInfo: TaskDragInfo, overInfo: TaskDragInfo) => {
+      if (!enableSorting) {
+        return;
+      }
+
       const siblings = hierarchyManager.getSiblings(activeInfo.task.id);
 
       if (siblings.length === 0) {
@@ -791,15 +764,17 @@ const DraggableTaskList: React.FC<DraggableTaskListProps> = ({
       const reorderedSiblings = arrayMove(siblings, oldIndex, newIndex);
 
       if (onTasksReorder) {
-        const updatedTasks = hierarchyManager.updateTaskOrder(
-          tasks,
-          reorderedSiblings,
-          activeInfo.parentId,
+        // Submit only the affected sibling group: the handler persists these
+        // explicit orders, so nesting must not replace it with the root tree.
+        await onTasksReorder(
+          reorderedSiblings.map((task, index) => ({
+            id: task.id,
+            display_order: index,
+          })),
         );
-        await onTasksReorder(updatedTasks);
       }
     },
-    [hierarchyManager, onTasksReorder, tasks],
+    [enableSorting, hierarchyManager, onTasksReorder],
   );
 
   const handleCrossLevelMove = useCallback(

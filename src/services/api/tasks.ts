@@ -21,6 +21,7 @@ export type TaskCreate = Omit<TaskCreateTransport, "vision_id"> & {
   vision_id: UUID | null;
 };
 export type TaskUpdate = TaskUpdateTransport;
+export type TaskReorderItem = components["schemas"]["TaskReorderItem"];
 type TaskTreeTransport = components["schemas"]["TaskTreeResponse"];
 export type TaskWithSubtasks = Task & {
   subtasks: TaskWithSubtasks[];
@@ -271,7 +272,7 @@ export const tasksApi = {
   },
 
   async reorder(
-    taskOrders: { id: UUID; display_order: number }[],
+    taskOrders: TaskReorderItem[],
   ): Promise<void> {
     return http.post<void>(ENDPOINTS.TASKS.REORDER, {
       task_orders: taskOrders,

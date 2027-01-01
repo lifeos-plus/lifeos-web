@@ -1,7 +1,12 @@
 import { useState, useCallback } from "react";
 import { useTranslation } from "react-i18next";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import type { Task, TaskWithSubtasks, Vision } from "@/services/api";
+import type {
+  Task,
+  TaskReorderItem,
+  TaskWithSubtasks,
+  Vision,
+} from "@/services/api";
 import type { Timelog } from "@/services/api/timelogs";
 import { tasksApi } from "@/services/api";
 import { useToast } from "@/contexts/ToastContext";
@@ -128,7 +133,7 @@ interface TaskManagementActions {
   closeCreateTimelogModal: () => void;
   handleTimelogCreated: (result: Timelog) => void;
 
-  handleTasksReorder: (reorderedTasks: TaskWithSubtasks[]) => Promise<void>;
+  handleTasksReorder: (taskOrders: TaskReorderItem[]) => Promise<void>;
 }
 
 /**
@@ -252,7 +257,7 @@ export const useTaskManagement = (config: TaskManagementConfig = {}) => {
   });
 
   const reorderTasksMutation = useMutation({
-    mutationFn: (taskOrders: Array<{ id: UUID; display_order: number }>) =>
+    mutationFn: (taskOrders: TaskReorderItem[]) =>
       tasksApi.reorder(taskOrders),
     onSuccess: async (_result, taskOrders) => {
       toast.showSuccess(
@@ -657,9 +662,9 @@ export const useTaskManagement = (config: TaskManagementConfig = {}) => {
   );
 
   const handleTasksReorder = useCallback(
-    async (reorderedTasks: TaskWithSubtasks[]) => {
+    async (taskOrders: TaskReorderItem[]) => {
       // Empty payload indicates cross-level moves from DraggableTaskList; force a full refresh
-      if (reorderedTasks.length === 0) {
+      if (taskOrders.length === 0) {
         triggerStructureChange({
           updatedTask: undefined,
           structureChanged: true,
@@ -670,10 +675,6 @@ export const useTaskManagement = (config: TaskManagementConfig = {}) => {
         return;
       }
 
-      const taskOrders = reorderedTasks.map((task, index) => ({
-        id: task.id,
-        display_order: index,
-      }));
       reorderTasksMutation.mutate(taskOrders);
     },
     [reorderTasksMutation, triggerStructureChange, visionId],

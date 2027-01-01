@@ -113,6 +113,9 @@ export const TaskListSection: React.FC<TaskListSectionProps> = ({
                 toggleTaskExpansion(groupId, taskId)
               }
               onTasksReorder={taskManagement.actions.handleTasksReorder}
+              // Planning is a filtered, priority-sorted partial view; persisting
+              // display_order from this list would reorder unseen siblings.
+              enableSorting={false}
               habitTaskAssociations={{}}
               visions={visions}
               taskLookup={taskLookup}

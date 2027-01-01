@@ -3,7 +3,12 @@ import { useTranslation } from "react-i18next";
 import { tasksApi, type TaskFieldsMode } from "@/services/api/tasks";
 import { tasksKeys } from "@/services/api/queryKeys";
 import { useToast } from "@/contexts/ToastContext";
-import type { TaskCreate, TaskUpdate, Task } from "@/services/api/tasks";
+import type {
+  TaskCreate,
+  TaskReorderItem,
+  TaskUpdate,
+  Task,
+} from "@/services/api/tasks";
 import type { UUID } from "@/types/primitive";
 import {
   invalidateVisionsHierarchy,
@@ -235,7 +240,7 @@ export function useTasksMutations() {
   });
 
   const reorderMutation = useMutation({
-    mutationFn: (taskOrders: { id: UUID; display_order: number }[]) =>
+    mutationFn: (taskOrders: TaskReorderItem[]) =>
       tasksApi.reorder(taskOrders),
     onSuccess: async (_result, taskOrders) => {
       // 聚合受影响的 vision，避免全量 hierarchy 失效

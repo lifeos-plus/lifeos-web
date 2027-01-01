@@ -638,6 +638,8 @@ const VisionManager = forwardRef<VisionManagerHandle, VisionManagerProps>(
                               onTasksReorder={
                                 taskManagement.actions.handleTasksReorder
                               }
+                              // Vision views load the complete task tree.
+                              enableSorting
                               habitTaskAssociations={habitTaskAssociations}
                               visions={[vision]}
                             />
