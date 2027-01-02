@@ -7,8 +7,7 @@ This repository ships the LifeOS Web UI: a Vite/React workspace for browser work
 ## Before You Start
 
 - Read [README.md](README.md) for project scope and local development commands.
-- Read [SECURITY.md](SECURITY.md) before changing dependencies, CSP, or contract-pinning behavior.
-- Read [AGENTS.md](AGENTS.md) if you are contributing through an automated coding workflow.
+- Read [SECURITY.md](SECURITY.md) before changing dependencies, CSP, contract-pinning, or handling local LifeOS data.
 
 ## Development Setup
 

@@ -21,6 +21,12 @@ Preferred disclosure order:
 2. If private reporting is unavailable, contact the repository maintainer directly through GitHub before opening a public issue.
 3. Use a normal public issue only for low-risk hardening ideas that do not expose private data.
 
+## Local LifeOS Data
+
+Local LifeOS instances hold private data. Never publish screenshots, logs, database dumps, or real records from them in the repository, tests, issues, or pull requests.
+
+Use synthetic fixtures in tests and crop or mask UI evidence. Never include internal hostnames, private IPs, or personal data.
+
 ## Dependency Policy
 
 Routine dependency updates are intentionally limited to weekly minor updates; patch updates are excluded from routine PRs. Security updates remain eligible independently.
